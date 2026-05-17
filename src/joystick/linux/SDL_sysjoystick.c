@@ -209,6 +209,60 @@ static void FixupDeviceInfoForMapping(int fd, struct input_id *inpid)
     }
 }
 
+#ifdef SDL_JOYSTICK_LINUX_OWL_GPIO_MATRIX_GAMEPAD_MAPPING
+static SDL_bool IsPowkiddyADCKeypad(const char *name)
+{
+    return (name && SDL_strcmp(name, "atc2603c-adckeypad") == 0) ? SDL_TRUE : SDL_FALSE;
+}
+
+static void SetAxisMapping(SDL_InputMapping *mapping, int axis, SDL_bool reversed)
+{
+    mapping->kind = EMappingKind_Axis;
+    mapping->target = axis;
+    mapping->axis_reversed = reversed;
+    mapping->half_axis_positive = SDL_FALSE;
+    mapping->half_axis_negative = SDL_FALSE;
+}
+
+static void SetButtonMapping(SDL_InputMapping *mapping, int button)
+{
+    mapping->kind = EMappingKind_Button;
+    mapping->target = button;
+    mapping->axis_reversed = SDL_FALSE;
+    mapping->half_axis_positive = SDL_FALSE;
+    mapping->half_axis_negative = SDL_FALSE;
+}
+
+static void ApplyPowkiddyADCKeypadMapping(SDL_GamepadMapping *out)
+{
+    SDL_zero(*out);
+
+    SetButtonMapping(&out->a, 7);
+    SetButtonMapping(&out->b, 18);
+    SetButtonMapping(&out->x, 0);
+    SetButtonMapping(&out->y, 17);
+
+    SetButtonMapping(&out->back, 3);
+    SetButtonMapping(&out->start, 4);
+    SetButtonMapping(&out->guide, 19);
+
+    SetButtonMapping(&out->leftshoulder, 9);
+    SetButtonMapping(&out->rightshoulder, 8);
+    SetButtonMapping(&out->lefttrigger, 1);
+    SetButtonMapping(&out->righttrigger, 2);
+
+    SetButtonMapping(&out->dpup, 10);
+    SetButtonMapping(&out->dpdown, 13);
+    SetButtonMapping(&out->dpleft, 11);
+    SetButtonMapping(&out->dpright, 12);
+
+    SetAxisMapping(&out->leftx, 1, SDL_FALSE);
+    SetAxisMapping(&out->lefty, 0, SDL_TRUE);
+    SetAxisMapping(&out->rightx, 2, SDL_FALSE);
+    SetAxisMapping(&out->righty, 3, SDL_FALSE);
+}
+#endif
+
 #ifdef SDL_JOYSTICK_HIDAPI
 static SDL_bool IsVirtualJoystick(Uint16 vendor, Uint16 product, Uint16 version, const char *name)
 {
@@ -2370,6 +2424,20 @@ static SDL_bool LINUX_JoystickGetGamepadMapping(int device_index, SDL_GamepadMap
 
     /* it is now safe to call LINUX_JoystickClose on this fake joystick. */
 
+#ifdef SDL_JOYSTICK_LINUX_OWL_GPIO_MATRIX_GAMEPAD_MAPPING
+    if (IsPowkiddyADCKeypad(item->name)) {
+        ApplyPowkiddyADCKeypadMapping(out);
+        LINUX_JoystickClose(joystick);
+        SDL_free(joystick);
+
+        item->mapping = (SDL_GamepadMapping *)SDL_malloc(sizeof(*item->mapping));
+        if (item->mapping) {
+            SDL_memcpy(item->mapping, out, sizeof(*out));
+        }
+        return SDL_TRUE;
+    }
+#endif
+
     if (!joystick->hwdata->has_key[BTN_GAMEPAD]) {
         /* Not a gamepad according to the specs. */
         LINUX_JoystickClose(joystick);
@@ -2707,6 +2775,31 @@ static SDL_bool LINUX_JoystickGetGamepadMapping(int device_index, SDL_GamepadMap
         SDL_Log("Mapped LEFTY to axis %d (ABS_Y)", out->lefty.target);
 #endif
     }
+
+#ifdef SDL_JOYSTICK_LINUX_OWL_GPIO_MATRIX_GAMEPAD_MAPPING
+    if (IsPowkiddyADCKeypad(item->name)) {
+        if (joystick->hwdata->has_abs[ABS_Y]) {
+            out->leftx.kind = EMappingKind_Axis;
+            out->leftx.target = joystick->hwdata->abs_map[ABS_Y];
+            out->leftx.axis_reversed = SDL_FALSE;
+            out->leftx.half_axis_positive = SDL_FALSE;
+            out->leftx.half_axis_negative = SDL_FALSE;
+#ifdef DEBUG_GAMEPAD_MAPPING
+            SDL_Log("PowKiddy override: LEFTX to axis %d (ABS_Y)", out->leftx.target);
+#endif
+        }
+        if (joystick->hwdata->has_abs[ABS_X]) {
+            out->lefty.kind = EMappingKind_Axis;
+            out->lefty.target = joystick->hwdata->abs_map[ABS_X];
+            out->lefty.axis_reversed = SDL_TRUE;
+            out->lefty.half_axis_positive = SDL_FALSE;
+            out->lefty.half_axis_negative = SDL_FALSE;
+#ifdef DEBUG_GAMEPAD_MAPPING
+            SDL_Log("PowKiddy override: LEFTY to axis %d (ABS_X, reversed)", out->lefty.target);
+#endif
+        }
+    }
+#endif
 
     /* The Linux Gamepad Specification uses the RX and RY axes,
      * originally intended to represent X and Y rotation, as a second

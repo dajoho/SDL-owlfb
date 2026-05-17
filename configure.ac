@@ -518,6 +518,12 @@ if test x$enable_render != xyes; then
 else
     SUMMARY_modules="${SUMMARY_modules} render"
 fi
+AC_ARG_ENABLE(owl-gpio-matrix-gamepad-mapping,
+[AS_HELP_STRING([--enable-owl-gpio-matrix-gamepad-mapping], [Enable atc2603c-adckeypad gamepad override [default=no]])],
+              , enable_owl_gpio_matrix_gamepad_mapping=no)
+if test x$enable_owl_gpio_matrix_gamepad_mapping = xyes; then
+    AC_DEFINE(SDL_JOYSTICK_LINUX_OWL_GPIO_MATRIX_GAMEPAD_MAPPING, 1, [ ])
+fi
 AC_ARG_ENABLE(events,
 [AS_HELP_STRING([--enable-events], [Enable the events subsystem [default=yes]])],
               , enable_events=yes)
@@ -2485,6 +2491,19 @@ CheckOffscreenVideo()
     fi
 }
 
+CheckOWLFBVideo()
+{
+    AC_ARG_ENABLE(video-owlfb,
+[AS_HELP_STRING([--enable-video-owlfb], [use OWL framebuffer video driver [default=yes]])],
+                  , enable_video_owlfb=yes)
+    if test x$enable_video_owlfb = xyes; then
+        AC_DEFINE(SDL_VIDEO_DRIVER_OWLFB, 1, [ ])
+        SOURCES="$SOURCES $srcdir/src/video/owlfb/*.c"
+        have_video=yes
+        SUMMARY_video="${SUMMARY_video} owlfb"
+    fi
+}
+
 dnl Set up the QNX video driver if enabled
 CheckQNXVideo()
 {
@@ -3800,6 +3819,7 @@ case "$host" in
         CheckDeclarationAfterStatement
         CheckDummyVideo
         CheckOffscreenVideo
+        CheckOWLFBVideo
         CheckDiskAudio
         CheckDummyAudio
         CheckDLOPEN
@@ -4036,6 +4056,7 @@ case "$host" in
         CheckDeclarationAfterStatement
         CheckDummyVideo
         CheckOffscreenVideo
+        CheckOWLFBVideo
         CheckDiskAudio
         CheckDummyAudio
         CheckWINDOWS
@@ -4200,6 +4221,7 @@ dnl BeOS support removed after SDL 2.0.1. Haiku still works.  --ryan.
         ac_default_prefix=/boot/system
         CheckDummyVideo
         CheckOffscreenVideo
+        CheckOWLFBVideo
         CheckDiskAudio
         CheckDummyAudio
         CheckDLOPEN
@@ -4262,6 +4284,7 @@ dnl BeOS support removed after SDL 2.0.1. Haiku still works.  --ryan.
         CheckDeclarationAfterStatement
         CheckDummyVideo
         CheckOffscreenVideo
+        CheckOWLFBVideo
         CheckDiskAudio
         CheckDummyAudio
         CheckDLOPEN
@@ -4379,6 +4402,7 @@ dnl BeOS support removed after SDL 2.0.1. Haiku still works.  --ryan.
         CheckDeclarationAfterStatement
         CheckDummyVideo
         CheckOffscreenVideo
+        CheckOWLFBVideo
         CheckDiskAudio
         CheckDummyAudio
         CheckDLOPEN
@@ -4468,6 +4492,7 @@ dnl BeOS support removed after SDL 2.0.1. Haiku still works.  --ryan.
         CheckDummyAudio
         CheckDummyVideo
         CheckOffscreenVideo
+        CheckOWLFBVideo
         CheckInputEvents
         CheckPTHREAD
         CheckO_CLOEXEC
@@ -4505,6 +4530,7 @@ dnl BeOS support removed after SDL 2.0.1. Haiku still works.  --ryan.
         CheckDeclarationAfterStatement
         CheckDummyVideo
         CheckOffscreenVideo
+        CheckOWLFBVideo
         CheckDiskAudio
         CheckDummyAudio
         CheckPTHREAD
@@ -4557,6 +4583,7 @@ dnl BeOS support removed after SDL 2.0.1. Haiku still works.  --ryan.
         CheckDeclarationAfterStatement
         CheckDummyVideo
         CheckOffscreenVideo
+        CheckOWLFBVideo
         CheckDiskAudio
         CheckDummyAudio
         CheckDLOPEN
@@ -4607,6 +4634,7 @@ dnl BeOS support removed after SDL 2.0.1. Haiku still works.  --ryan.
         CheckWerror
         CheckDeclarationAfterStatement
         CheckDummyVideo
+        CheckOWLFBVideo
         CheckDiskAudio
         CheckDummyAudio
         CheckHIDAPI

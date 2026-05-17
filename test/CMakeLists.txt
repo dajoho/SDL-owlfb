@@ -157,6 +157,10 @@ add_sdl_test_executable(testloadso testloadso.c)
 add_sdl_test_executable(testlocale NONINTERACTIVE testlocale.c)
 add_sdl_test_executable(testlock testlock.c)
 add_sdl_test_executable(testmouse testmouse.c)
+add_sdl_test_executable(testowlfb testowlfb.c)
+add_sdl_test_executable(testowlfb_controller testowlfb_controller.c)
+add_sdl_test_executable(testowlfb_input testowlfb_input.c)
+add_sdl_test_executable(testowlfb_map testowlfb_map.c)
 
 if(APPLE)
     add_sdl_test_executable(testnative NEEDS_RESOURCES
